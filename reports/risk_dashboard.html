@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>组合风险监控日报</title>
+<style>
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:#f7f7f5;color:#1f2328;margin:0;padding:24px;line-height:1.6}
+  .wrap{max-width:880px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 4px}
+  .meta{color:#6b7280;font-size:13px;margin-bottom:20px}
+  h2{font-size:15px;margin:24px 0 12px;font-weight:500}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .card{background:#fff;border:0.5px solid #e5e7eb;border-radius:12px;padding:14px 18px}
+  .card .label{font-size:12px;color:#6b7280}
+  .card .val{font-size:24px;font-weight:500;margin-top:4px}
+  table{width:100%;border-collapse:collapse;background:#fff;border:0.5px solid #e5e7eb;border-radius:12px;overflow:hidden;font-size:13px}
+  th,td{padding:10px 14px;text-align:left;border-bottom:0.5px solid #eee}
+  th{background:#fafafa;font-weight:500;color:#444}
+  tr:last-child td{border-bottom:none}
+  .alert{background:#FCEBEB;border:0.5px solid #F09595;border-radius:12px;padding:12px 18px}
+  .alert ul{margin:0;padding-left:20px}
+  .foot{color:#9ca3af;font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>组合风险监控日报</h1>
+  <div class="meta">报告日期：2026-12-02 · 数据截至 2026-09-01 · 持仓 10 只港股 · 观察窗口 489 个交易日</div>
+
+  <h2>组合概览</h2>
+  <div class="cards">
+    <div class="card"><div class="label">组合总市值</div><div class="val">6,831 万</div></div>
+    <div class="card"><div class="label">99% 1日 VaR（历史模拟）</div><div class="val">2.40%</div></div>
+    <div class="card"><div class="label">99% 1日 ES</div><div class="val">6.03%</div></div>
+    <div class="card"><div class="label">前五大集中度</div><div class="val">62.7%</div></div>
+  </div>
+
+  <h2>限额监控</h2>
+  <table>
+    <tr><th>指标</th><th>限额</th><th>当前值</th><th>使用率</th><th>状态</th></tr>
+    <tr><td>99% 1 日 VaR（占市值）</td><td>3.0%</td><td>2.40%</td><td>80%</td><td style='color:#B7791F;background:#FAEEDA'>接近</td></tr><tr><td>单一标的集中度</td><td>12.0%</td><td>19.39%</td><td>162%</td><td style='color:#A32D2D;background:#FCEBEB'>超限</td></tr><tr><td>前五大持仓集中度</td><td>60.0%</td><td>62.68%</td><td>104%</td><td style='color:#A32D2D;background:#FCEBEB'>超限</td></tr>
+  </table>
+
+  <h2>集中度分布</h2>
+  <table>
+    <tr><th>标的</th><th>市值</th><th>权重</th><th>占比</th><th>状态</th></tr>
+    <tr><td>腾讯控股</td><td>1,324 万</td><td>19.39%</td><td><div style='width:58px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#A32D2D;background:#FCEBEB'>超限</td></tr><tr><td>汇丰控股</td><td>803 万</td><td>11.76%</td><td><div style='width:35px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr><tr><td>阿里巴巴</td><td>773 万</td><td>11.31%</td><td><div style='width:33px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr><tr><td>工商银行</td><td>768 万</td><td>11.25%</td><td><div style='width:33px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr><tr><td>美团</td><td>613 万</td><td>8.98%</td><td><div style='width:26px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr><tr><td>中国银行</td><td>598 万</td><td>8.75%</td><td><div style='width:26px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr><tr><td>比亚迪股份</td><td>530 万</td><td>7.75%</td><td><div style='width:23px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr><tr><td>中国海洋石油</td><td>483 万</td><td>7.07%</td><td><div style='width:21px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr><tr><td>中国移动</td><td>477 万</td><td>6.98%</td><td><div style='width:20px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr><tr><td>中国神华</td><td>462 万</td><td>6.76%</td><td><div style='width:20px;height:10px;background:#85B7EB;border-radius:2px'></div></td><td style='color:#3B6D11;background:#EAF3DE'>正常</td></tr>
+  </table>
+
+  <h2>预警清单</h2>
+  <div class="alert">
+  <ul><li>「99% 1 日 VaR（占市值）」接近：当前 2.40%，限额 3.0%</li><li>「单一标的集中度」超限：当前 19.39%，限额 12.0%</li><li>「前五大持仓集中度」超限：当前 62.68%，限额 60.0%</li></ul>
+  </div>
+
+  <div class="foot">本报告由 risk_dashboard.py 自动生成，仅用于演示券商风控日常监控流程；持仓为模拟数据，行情为真实港股数据。</div>
+</div>
+</body>
+</html>
