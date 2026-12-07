@@ -1,15 +1,18 @@
 """拉取港股历史行情（akshare，免费，无需 API key）。
 
 用法：python fetch_data.py
-生成：data/prices.csv —— 多只股票的收盘价矩阵（列 = 股票，行 = 交易日）
+运行后手动输入股票代码（5 位，多个用逗号分隔，如 00700,09988；也支持 0700 / 700 等省略前导零），
+程序自动识别股票名称，并输出 data/prices.csv（表头 = 股票名称，行 = 交易日）。
 
 数据源策略（2026-09 实测）：
 - 主力：新浪财经 ak.stock_hk_daily —— 对海外 IP 友好，实测可用；
-- 回退：东方财富 ak.stock_hk_hist —— 大陆网络快，但会对部分海外出口直接断连
-  （报 RemoteDisconnected: Remote end closed connection without response）；
-- 启动时强制绕过系统代理：Windows 上 Python 会自动读注册表里的系统代理
-  （Clash 等代理软件写入的），它跟系统走、不跟网络走——这就是
-  "换手机热点也没用"的原因。这里清掉代理环境变量并置空 getproxies 强制直连。
+- 回退：东方财富 ak.stock_hk_hist —— 大陆网络快，但会对部分海外出口直接断连；
+- 启动时强制绕过系统代理（Clash 等写入注册表的代理会干扰请求）。
+
+股票名称识别：
+- 优先用内置常用港股映射（离线可用）；
+- 其次尝试从 akshare 实时行情列表补全（覆盖全量港股）；
+- 都查不到时，提示你手动输入名称。
 """
 from __future__ import annotations
 
@@ -29,8 +32,8 @@ urllib.request.getproxies = lambda: {}  # 强制绕过注册表里的系统代�
 import akshare as ak
 import pandas as pd
 
-# 示例标的（先跑通 2 只，之后换成你审计过 / 估值过的 10 家，面试话术更强）
-TICKERS = {
+# 内置常用港股映射（离线 fallback，覆盖常见标的）
+COMMON_NAMES = {
     "00700": "腾讯控股",
     "09988": "阿里巴巴",
     "03690": "美团",
@@ -41,6 +44,13 @@ TICKERS = {
     "03988": "中国银行",
     "00883": "中国海洋石油",
     "01088": "中国神华",
+    "01810": "小米集团",
+    "09999": "网易",
+    "09618": "京东集团",
+    "09888": "百度集团",
+    "01024": "快手",
+    "02318": "中国平安",
+    "00388": "香港交易所",
 }
 
 START, END = "2024-09-01", "2026-09-01"
@@ -79,16 +89,46 @@ def fetch_one(symbol: str, retries: int = 2) -> pd.DataFrame:
         raise last_err
 
 
+def build_name_map() -> dict[str, str]:
+    """构建港股代码 → 名称映射：内置常用 + 实时行情列表补全。"""
+    name_map = dict(COMMON_NAMES)
+    try:
+        spot = ak.stock_hk_spot_em()  # 全量港股实时列表（含代码、名称）
+        for code, name in zip(spot["代码"].astype(str), spot["名称"]):
+            name_map.setdefault(code.zfill(5), name)
+        print(f"  已从实时行情补全港股名称映射（共 {len(name_map)} 只）")
+    except Exception:  # noqa: BLE001
+        print("  实时行情列表拉取失败，使用内置常用映射（可手动补充名称）")
+    return name_map
+
+
+def parse_codes(raw: str) -> list[str]:
+    """把用户输入解析成标准 5 位代码列表。支持 0700 / 700 / 00700 等写法。"""
+    return [c.strip().zfill(5) for c in raw.replace("，", ",").split(",") if c.strip()]
+
+
 def main() -> None:
+    name_map = build_name_map()
+
+    raw = input("请输入港股代码（5 位，多个用逗号分隔，如 00700,09988；直接回车用默认组合）：").strip()
+    if not raw:
+        raw = ",".join(COMMON_NAMES.keys())  # 回车则用内置常用组合
+
+    codes = parse_codes(raw)
+    print(f"将拉取 {len(codes)} 只：{', '.join(codes)}\n")
+
     frames = []
-    for sym, name in TICKERS.items():
+    for code in codes:
+        name = name_map.get(code)
+        if name is None:
+            name = input(f"  未识别 {code} 的名称，请手动输入（直接回车用代码）：").strip() or code
         try:
-            f = fetch_one(sym)
-            f.columns = [name]
+            f = fetch_one(code)
+            f.columns = [name]  # 表头用股票名称，而非代码
             frames.append(f)
-            print(f"  {sym} {name}: {len(f)} 行")
+            print(f"  {code} {name}: {len(f)} 行")
         except Exception as e:  # noqa: BLE001
-            print(f"  {sym} {name}: 失败 {type(e).__name__}: {str(e)[:80]}")
+            print(f"  {code} {name}: 失败 {type(e).__name__}: {str(e)[:80]}")
 
     if not frames:
         print("\n没有拉到任何数据。请把上面的完整报错发给助手继续排查。")
@@ -101,6 +141,7 @@ def main() -> None:
     # utf-8-sig（带 BOM）：中文 Excel 双击打开才不会乱码；pandas 读回也兼容
     prices.to_csv(out, encoding="utf-8-sig")
     print(f"\n已保存 {out}：{prices.shape[0]} 个交易日 × {prices.shape[1]} 只股票")
+    print(f"表头（列名）= 股票名称：{list(prices.columns)}")
 
 
 if __name__ == "__main__":
