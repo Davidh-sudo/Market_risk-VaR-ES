@@ -1,4 +1,4 @@
-"""纯 numpy / scipy / pandas 手写，不调现成风险库——面试能讲清每一步。
+"""四种 VaR 算法 + ES，纯 numpy / scipy / pandas 手写，不调现成风险库。
 
 用法：先 python fetch_data.py 生成 data/prices.csv，再 python var.py
 """

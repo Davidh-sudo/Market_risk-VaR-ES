@@ -1,6 +1,6 @@
 """成分股相关系数矩阵 + 组合风险分解（marginal / component VaR）。
 
-对应 FRM 二级「市场风险」考点：组合 VaR 的边际贡献与成分贡献。
+组合 VaR 的边际贡献与成分贡献。
 
 delta-normal 框架（参数法）：
     Sigma            = 日收益协方差矩阵

@@ -1,7 +1,7 @@
 
 """GARCH(1,1) 时变波动率 + 时变 VaR。
 
-对应 FRM 二级「市场风险」考点：波动率聚集（volatility clustering）、时变波动率建模。
+波动率聚集（volatility clustering）、时变波动率建模。
 
 模型（递推式）：
     sigma_t^2 = omega + alpha * r_{t-1}^2 + beta * sigma_{t-1}^2
@@ -12,9 +12,9 @@
 
 两个版本：
 1. 固定参数版（教学 sanity check，omega/alpha/beta 手写）
-2. MLE 版（scipy 极大似然估计，正态误差假设）—— 面试可讲「我做了参数估计」
+2. MLE 版（scipy 极大似然估计，正态误差假设）
 
-MLE 实现要点（面试可讲）：
+MLE 实现要点：
 - 直接对 omega/alpha/beta 优化会因尺度差（收益率 1e-4、omega 1e-6）导致数值梯度失效；
 - 改用参数变换：omega 取 log，alpha/beta 用 softmax（自动保证 alpha>=0、beta>=0、alpha+beta<1），
   再交给 L-BFGS-B 做无约束优化。

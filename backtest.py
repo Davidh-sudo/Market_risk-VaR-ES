@@ -1,6 +1,6 @@
 """Kupiec / Christoffersen 回测（out-of-sample 滚动窗口）。
 
-对应 FRM 二级「市场风险」考点：回测的例外数与统计检验。
+回测的例外数与统计检验。
 
 方法：滚动窗口——每天用前 window 个交易日的收益估计 VaR，预测下一天，
       把「实际损失 > 预测 VaR」记为一次例外（exception），逐日累积例外序列，
