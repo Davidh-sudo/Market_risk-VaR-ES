@@ -9,10 +9,10 @@
 - 回退：东方财富 ak.stock_hk_hist —— 大陆网络快，但会对部分海外出口直接断连；
 - 启动时强制绕过系统代理（Clash 等写入注册表的代理会干扰请求）。
 
-股票名称识别：
-- 优先用内置常用港股映射（离线可用）；
-- 其次尝试从 akshare 实时行情列表补全（覆盖全量港股）；
-- 都查不到时，提示你手动输入名称。
+股票名称识别顺序：
+1. 内置常用港股映射（离线秒识别）；
+2. 新浪实时行情接口 hq.sinajs.cn 单只查询（覆盖全量港股，自动取名）；
+3. 都查不到时，才提示手动输入名称。
 """
 from __future__ import annotations
 
@@ -89,17 +89,22 @@ def fetch_one(symbol: str, retries: int = 2) -> pd.DataFrame:
         raise last_err
 
 
-def build_name_map() -> dict[str, str]:
-    """构建港股代码 → 名称映射：内置常用 + 实时行情列表补全。"""
-    name_map = dict(COMMON_NAMES)
+def fetch_name_sina(code: str) -> str | None:
+    """用新浪实时行情接口查单只港股名称（快、覆盖全量港股）。"""
     try:
-        spot = ak.stock_hk_spot_em()  # 全量港股实时列表（含代码、名称）
-        for code, name in zip(spot["代码"].astype(str), spot["名称"]):
-            name_map.setdefault(code.zfill(5), name)
-        print(f"  已从实时行情补全港股名称映射（共 {len(name_map)} 只）")
+        import requests
+        url = f"https://hq.sinajs.cn/list=hk{code}"
+        hdr = {"Referer": "https://finance.sina.com.cn", "User-Agent": "Mozilla/5.0"}
+        r = requests.get(url, headers=hdr, timeout=10)
+        r.encoding = "gbk"  # 新浪返回 gbk 编码
+        text = r.text
+        if '="' in text:
+            fields = text.split('="', 1)[1].rstrip('";\n').split(",")
+            if len(fields) > 1 and fields[1].strip():
+                return fields[1].strip()
     except Exception:  # noqa: BLE001
-        print("  实时行情列表拉取失败，使用内置常用映射（可手动补充名称）")
-    return name_map
+        pass
+    return None
 
 
 def parse_codes(raw: str) -> list[str]:
@@ -108,8 +113,6 @@ def parse_codes(raw: str) -> list[str]:
 
 
 def main() -> None:
-    name_map = build_name_map()
-
     raw = input("请输入港股代码（5 位，多个用逗号分隔，如 00700,09988；直接回车用默认组合）：").strip()
     if not raw:
         raw = ",".join(COMMON_NAMES.keys())  # 回车则用内置常用组合
@@ -119,7 +122,8 @@ def main() -> None:
 
     frames = []
     for code in codes:
-        name = name_map.get(code)
+        # 名称识别：内置映射 → 新浪实时行情 → 手动输入
+        name = COMMON_NAMES.get(code) or fetch_name_sina(code)
         if name is None:
             name = input(f"  未识别 {code} 的名称，请手动输入（直接回车用代码）：").strip() or code
         try:
