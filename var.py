@@ -41,15 +41,29 @@ def var_parametric(r, conf: float = 0.99) -> float:
     return float(z * r.std() - r.mean())
 
 
-def var_monte_carlo(r, conf: float = 0.99, n: int = 100_000, seed: int = 42) -> float:
-    """蒙特卡洛法：从拟合出的正态分布抽样 n 次，取分位数。"""
+def var_monte_carlo(r, conf: float = 0.99, n: int = 100_000, seed: int = 42,
+                    method: str = "bootstrap", window=None) -> float:
+    """蒙特卡洛法：模拟 n 条收益路径，取损失分布分位数。
+
+    method:
+      - "bootstrap"（默认）：从历史收益有放回重抽样，保留真实的偏度/峰度/肥尾；
+      - "normal"：从正态分布抽样（传统做法，作对比基准）。
+    window：只用最近 window 个交易日的历史（None=全部）。
+    """
+    if window is not None:
+        r = r[-window:]
     rng = np.random.default_rng(seed)
-    sim = rng.normal(r.mean(), r.std(), n)
+    if method == "bootstrap":
+        sim = rng.choice(np.asarray(r), size=n, replace=True)
+    elif method == "normal":
+        sim = rng.normal(float(np.mean(r)), float(np.std(r)), n)
+    else:
+        raise ValueError(method)
     return -float(np.quantile(sim, 1 - conf))
 
 
 def var_cornish_fisher(r, conf: float = 0.99) -> float:
-    """Cornish-Fisher 修正法：对偏度/峰度做修正（进阶，展示你懂"肥尾"）。"""
+    """Cornish-Fisher 修正法：对偏度/峰度做修正，试图修正正态假设对肥尾的低估。"""
     from scipy.stats import skew, kurtosis
     z = norm.ppf(conf)
     s = float(skew(r))
@@ -78,11 +92,12 @@ def main() -> None:
 
     for conf in (0.95, 0.99):
         print(f"\n置信水平 {conf:.0%}（1 日持有期）：")
-        print(f"  历史模拟   VaR = {var_historical(r, conf):.4f}")
-        print(f"  参数法     VaR = {var_parametric(r, conf):.4f}")
-        print(f"  蒙特卡洛   VaR = {var_monte_carlo(r, conf):.4f}")
-        print(f"  Cornish-Fisher VaR = {var_cornish_fisher(r, conf):.4f}")
-        print(f"  历史模拟   ES  = {es_historical(r, conf):.4f}")
+        print(f"  历史模拟         VaR = {var_historical(r, conf):.4f}")
+        print(f"  参数法           VaR = {var_parametric(r, conf):.4f}")
+        print(f"  蒙特卡洛(正态)     VaR = {var_monte_carlo(r, conf, method='normal'):.4f}")
+        print(f"  蒙特卡洛(bootstrap) VaR = {var_monte_carlo(r, conf, method='bootstrap'):.4f}")
+        print(f"  Cornish-Fisher   VaR = {var_cornish_fisher(r, conf):.4f}")
+        print(f"  历史模拟         ES  = {es_historical(r, conf):.4f}")
 
 
 if __name__ == "__main__":

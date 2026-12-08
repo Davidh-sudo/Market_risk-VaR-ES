@@ -45,7 +45,8 @@ def compute_all() -> dict:
         var_es[conf] = {
             "historical": var_historical(r, conf),
             "parametric": var_parametric(r, conf),
-            "mc": var_monte_carlo(r, conf),
+            "mc": var_monte_carlo(r, conf),               # 经验分布 bootstrap
+            "mc_normal": var_monte_carlo(r, conf, method="normal"),
             "cf": var_cornish_fisher(r, conf),
             "es": es_historical(r, conf),
         }
@@ -113,7 +114,7 @@ def render_html(res: dict) -> str:
 
     # 图表数据转 JSON 供 Chart.js 用
     chart_var = {
-        "labels": ["历史模拟", "参数法", "蒙特卡洛", "Cornish-Fisher", "历史 ES"],
+        "labels": ["历史模拟", "参数法", "蒙特卡洛(bootstrap)", "Cornish-Fisher", "历史 ES"],
         "v95": [round(ve[0.95]["historical"] * 100, 2), round(ve[0.95]["parametric"] * 100, 2),
                 round(ve[0.95]["mc"] * 100, 2), round(ve[0.95]["cf"] * 100, 2), round(ve[0.95]["es"] * 100, 2)],
         "v99": [round(ve[0.99]["historical"] * 100, 2), round(ve[0.99]["parametric"] * 100, 2),
@@ -187,12 +188,13 @@ def render_html(res: dict) -> str:
     <tr><th>方法</th><th>95%</th><th>99%</th></tr>
     <tr><td>历史模拟 VaR</td><td>{ve[0.95]['historical']:.2%}</td><td>{ve[0.99]['historical']:.2%}</td></tr>
     <tr><td>参数法 VaR</td><td>{ve[0.95]['parametric']:.2%}</td><td>{ve[0.99]['parametric']:.2%}</td></tr>
-    <tr><td>蒙特卡洛 VaR</td><td>{ve[0.95]['mc']:.2%}</td><td>{ve[0.99]['mc']:.2%}</td></tr>
+    <tr><td>蒙特卡洛 VaR（bootstrap）</td><td>{ve[0.95]['mc']:.2%}</td><td>{ve[0.99]['mc']:.2%}</td></tr>
+    <tr><td>蒙特卡洛 VaR（正态）</td><td>{ve[0.95]['mc_normal']:.2%}</td><td>{ve[0.99]['mc_normal']:.2%}</td></tr>
     <tr><td>Cornish-Fisher VaR</td><td>{ve[0.95]['cf']:.2%}*</td><td>{ve[0.99]['cf']:.2%}*</td></tr>
     <tr><td><b>历史模拟 ES</b></td><td>{ve[0.95]['es']:.2%}</td><td><b>{ve[0.99]['es']:.2%}</b></td></tr>
   </table>
   <p class="note">* Cornish-Fisher 在峰度 {d['kurt']:.1f} 下展开发散，结果不可信，不作为结论。</p>
-  <p><b>关键结论</b>：① 参数法 ≈ 蒙特卡洛（MC 用了正态随机数）；② 历史模拟 &lt; 参数法（负偏来自少数离群点而非整体厚尾）；③ ES 远大于 VaR（99% 下 {ve[0.99]['es']:.2%} 是 {ve[0.99]['historical']:.2%} 的 {ve[0.99]['es']/ve[0.99]['historical']:.1f} 倍）——肥尾下 VaR 系统性低估，这正是 FRTB 用 ES 取代 VaR 的原因。</p>
+  <p><b>关键结论</b>：① 蒙特卡洛(bootstrap) ≈ 历史模拟（都用经验分布，保留真实负偏/肥尾）；② 蒙特卡洛(正态) ≈ 参数法（都假设正态，低估肥尾）；③ ES 远大于 VaR（99% 下 {ve[0.99]['es']:.2%} 是 {ve[0.99]['historical']:.2%} 的 {ve[0.99]['es']/ve[0.99]['historical']:.1f} 倍）——肥尾下 VaR 系统性低估，这正是 FRTB 用 ES 取代 VaR 的原因。</p>
 
   <h2>四、GARCH(1,1) 时变波动率</h2>
   <table>
@@ -228,8 +230,8 @@ def render_html(res: dict) -> str:
 
   <h2>七、总结与局限</h2>
   <p>本项目从「计量 → 回测 → 监管框架 → 风险分解 → 监控日报」，完整复刻了券商市场风控的核心工作流。</p>
-  <p><b>局限</b>：① 等权组合未优化，样本仅 {d['n_days']} 天、极端事件只出现一次，尾部估计不稳定；② GARCH 假设正态误差，仍低估极端尾部；③ 蒙特卡洛当前用正态随机数，未发挥肥尾价值。</p>
-  <p><b>下一步</b>：蒙特卡洛改经验分布 bootstrap、EVT/GPD 拟合左尾、GJR-GARCH 捕捉杠杆效应、加权组合优化。</p>
+  <p><b>局限</b>：① 等权组合未优化，样本仅 {d['n_days']} 天、极端事件只出现一次，尾部估计不稳定；② GARCH 假设正态误差，仍低估极端尾部；③ bootstrap 依赖历史样本，样本外更极端的尾部仍需 EVT 外推。</p>
+  <p><b>下一步</b>：EVT/GPD 拟合左尾、GJR-GARCH 捕捉杠杆效应、加权组合优化。</p>
 
   <div class="foot">本报告由 generate_report.py 自动生成 · 行情为真实港股数据（akshare 前复权）</div>
 </div>
