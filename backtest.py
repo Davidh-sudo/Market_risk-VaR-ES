@@ -65,7 +65,7 @@ def kupiec_pof(N: int, T: int, p: float):
 
 
 def christoffersen(exc: np.ndarray):
-    """Christoffersen 独立性 + 条件覆盖检验。返回 (LR_ind, LR_cc, p_ind, p_cc)。"""
+    """Christoffersen 独立性检验。返回 (LR_ind, p_ind)。"""
     n00 = n01 = n10 = n11 = 0
     for t in range(1, len(exc)):
         prev, cur = int(exc[t - 1]), int(exc[t])
@@ -83,7 +83,7 @@ def christoffersen(exc: np.ndarray):
     n = n0 + n1
     if n == 0 or n0 == 0 or n1 == 0:
         # 例外太少或全在一个状态，独立性检验退化，返回 NaN
-        return float("nan"), float("nan"), float("nan"), float("nan")
+        return float("nan"), float("nan")
 
     pi = n1 / n
     pi0 = n01 / n0
@@ -98,7 +98,7 @@ def christoffersen(exc: np.ndarray):
         - (n00 * safe_log(1 - pi0) + n01 * safe_log(pi0)
            + n10 * safe_log(1 - pi1) + n11 * safe_log(pi1))
     )
-    return lr_ind, float("nan"), float(1 - chi2.cdf(lr_ind, 1)), float("nan")
+    return lr_ind, float(1 - chi2.cdf(lr_ind, 1))
 
 
 def run_backtest(r: np.ndarray, window: int, conf: float, method: str):
@@ -110,13 +110,17 @@ def run_backtest(r: np.ndarray, window: int, conf: float, method: str):
     N = int(exc.sum())
 
     lr_pof, pv_pof = kupiec_pof(N, T, p)
-    lr_ind, lr_cc, pv_ind, pv_cc = christoffersen(exc)
+    lr_ind, pv_ind = christoffersen(exc)
+    # 条件覆盖检验 = Kupiec（频率）+ Christoffersen（独立性），~ χ²(2)
+    lr_cc = lr_pof + lr_ind if not np.isnan(lr_ind) else float("nan")
+    pv_cc = float(1 - chi2.cdf(lr_cc, 2)) if not np.isnan(lr_cc) else float("nan")
 
     return {
         "method": method, "conf": conf, "window": window,
         "T": T, "N": N, "rate": N / T, "expected": p,
         "lr_pof": lr_pof, "pv_pof": pv_pof,
         "lr_ind": lr_ind, "pv_ind": pv_ind,
+        "lr_cc": lr_cc, "pv_cc": pv_cc,
     }
 
 
@@ -142,6 +146,10 @@ def main() -> None:
                 ind_v = "独立" if res["pv_ind"] >= 0.05 else "聚集"
                 print(f"                Christoffersen 独立性 LR={res['lr_ind']:.2f} "
                       f"p={res['pv_ind']:.3f} → {ind_v}")
+            if not np.isnan(res["pv_cc"]):
+                cc_v = "通过" if res["pv_cc"] >= 0.05 else "拒绝"
+                print(f"                条件覆盖(CC) LR={res['lr_cc']:.2f} "
+                      f"p={res['pv_cc']:.3f} → {cc_v}")
 
     print("\n说明：")
     print("  Kupiec p < 0.05  → 例外频率显著偏离理论值（模型高估或低估风险）")
