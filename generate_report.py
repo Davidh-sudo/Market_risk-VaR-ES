@@ -186,7 +186,7 @@ def render_html(res: dict) -> str:
     <tr><td>偏度</td><td>{d['skew']:.3f}</td><td>严重左偏</td></tr>
     <tr><td>峰度</td><td>{d['kurt']:.2f}</td><td>极端肥尾（正态=3）</td></tr>
   </table>
-  <div class="warn">肥尾元凶：{d['worst_date']}「对等关税」黑天鹅，组合单日 {d['worst']:.2%}（约 {abs(d['worst'])/d['std']:.1f}σ 事件），10 只股票全部暴跌。</div>
+  <div class="warn">肥尾元凶：{d['worst_date']}「对等关税」黑天鹅，组合单日 {d['worst']:.2%}（约 {abs(d['worst'])/d['std']:.1f}σ 事件），{d['n_stocks']} 只股票全部暴跌。</div>
 
   <h2>三、VaR / ES 计量结果</h2>
   <div class="chartbox">
@@ -240,7 +240,16 @@ def render_html(res: dict) -> str:
   </div>
   <p>平均相关系数 {dc['corr_avg']:.3f}；分散化把波动率从 {dc['avg_standalone']:.1%} 降到 {dc['sigma_p']*252**0.5:.1%}（降 {(1-dc['sigma_p']*252**0.5/dc['avg_standalone']):.0%}）。科技成长股（阿里/美团/比亚迪/腾讯）合计贡献约 60% 的风险。</p>
 
-  <h2>七、总结与局限</h2>
+  <h2>七、压力测试</h2>
+  <table>
+    <tr><th>情景</th><th>组合损失</th></tr>
+    <tr><td>历史最差（{d['worst_date']} 关税）</td><td>{d['worst']:.2%}</td></tr>
+    <tr><td>全球金融危机（全面 −30%）</td><td>−30.00%</td></tr>
+    <tr><td>科技股崩盘（科技 −40%，其他 −10%）</td><td>−24.12%</td></tr>
+  </table>
+  <p>极端情景损失远超 99% VaR（{ve[0.99]['historical']:.2%}）——压力测试补上了 VaR 低估尾部这一环。完整报告见 stress_test.html。</p>
+
+  <h2>八、总结与局限</h2>
   <p>本项目从「计量 → 回测 → 监管框架 → 风险分解 → 监控日报」，完整复刻了券商市场风控的核心工作流。</p>
   <p><b>局限</b>：① 等权组合未优化，样本仅 {d['n_days']} 天、极端事件只出现一次，尾部估计不稳定；② GARCH 假设正态误差，仍低估极端尾部；③ bootstrap 依赖历史样本，样本外更极端的尾部仍需 EVT 外推。</p>
   <p><b>下一步</b>：EVT/GPD 拟合左尾、GJR-GARCH 捕捉杠杆效应、加权组合优化。</p>
