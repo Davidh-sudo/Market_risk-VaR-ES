@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>组合压力测试与情景分析报告</title>
+<style>
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:#f7f7f5;color:#1f2328;margin:0;padding:28px;line-height:1.7}
+  .wrap{max-width:860px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px;font-weight:600}
+  .sub{color:#6b7280;font-size:13px;margin-bottom:24px}
+  h2{font-size:16px;margin:28px 0 12px;font-weight:600;padding-bottom:8px;border-bottom:1px solid #e5e7eb}
+  table{width:100%;border-collapse:collapse;background:#fff;border:0.5px solid #e5e7eb;border-radius:12px;overflow:hidden;font-size:13px;margin:12px 0}
+  th,td{padding:9px 14px;text-align:left;border-bottom:0.5px solid #eee}
+  th{background:#fafafa;font-weight:500;color:#444}
+  tr:last-child td{border-bottom:none}
+  .note{background:#EEF2FF;border-left:3px solid #6366f1;padding:10px 16px;border-radius:8px;margin:14px 0;font-size:13px}
+  .warn{background:#FCEBEB;border-left:3px solid #E24B4A;padding:10px 16px;border-radius:8px;margin:14px 0;font-size:13px}
+  .foot{color:#9ca3af;font-size:12px;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>组合压力测试与情景分析报告</h1>
+  <div class="sub">报告日期：2026-12-11 · 17 只港股等权组合 · 489 个交易日</div>
+
+  <div class="note"><b>与 VaR 的关系</b>：VaR 回答「正常市场下 99% 概率最多亏多少」，压力测试回答「极端情景下会亏多少」。两者互补：VaR 只看分位点，压力测试直接假设极端事件发生。</div>
+
+  <h2>一、历史情景法（真实发生过的极端损失）</h2>
+  <table>
+    <tr><th>日期</th><th>组合实际损失</th><th>相当于几倍日波动率</th></tr>
+    <tr><td>2025-04-07</td><td>-15.19%</td><td>-9.2σ</td></tr><tr><td>2024-10-08</td><td>-9.99%</td><td>-6.0σ</td></tr><tr><td>2024-10-15</td><td>-3.87%</td><td>-2.3σ</td></tr><tr><td>2026-03-23</td><td>-3.04%</td><td>-1.8σ</td></tr><tr><td>2025-02-28</td><td>-2.99%</td><td>-1.8σ</td></tr>
+  </table>
+  <p>其中 2025-04-07 是「对等关税」黑天鹅，组合单日 -15.19%，10+ 只股票全部暴跌——这是最真实的一次压力测试。</p>
+
+  <h2>二、系统性冲击（假设市场整体下跌）</h2>
+  <table>
+    <tr><th>市场跌幅</th><th>组合损失</th></tr>
+    <tr><td>-5%</td><td>-5.00%</td></tr><tr><td>-10%</td><td>-10.00%</td></tr><tr><td>-15%</td><td>-15.00%</td></tr><tr><td>-20%</td><td>-20.00%</td></tr><tr><td>-30%</td><td>-30.00%</td></tr>
+  </table>
+
+  <h2>三、集中度压力（单一重仓股暴跌 30%）</h2>
+  <table>
+    <tr><th>标的</th><th>情景</th><th>组合损失</th></tr>
+    <tr><td>腾讯控股（权重 5.9%）</td><td>暴跌 30%</td><td>-1.76%</td></tr><tr><td>阿里巴巴（权重 5.9%）</td><td>暴跌 30%</td><td>-1.76%</td></tr><tr><td>美团（权重 5.9%）</td><td>暴跌 30%</td><td>-1.76%</td></tr>
+  </table>
+  <p>等权组合分散了集中度风险（单只暴跌对组合冲击有限），这正是分散化的意义；若换成重仓组合，冲击会成倍放大。</p>
+
+  <h2>四、假设情景（多维情景分析）</h2>
+  <table>
+    <tr><th>情景</th><th>组合损失</th><th>严重程度</th></tr>
+    <tr><td>关税冲击重演（2025-04-07）</td><td>-15.19%</td><td>严重</td></tr><tr><td>全球金融危机（全面 −30%）</td><td>-30.00%</td><td>极端</td></tr><tr><td>科技股崩盘（科技 −40%，其他 −10%）</td><td>-24.12%</td><td>严重</td></tr>
+  </table>
+
+  <div class="warn"><b>结论</b>：极端情景下组合损失可达 -30% 以上，远超 99% VaR（2.93%）——这印证了「压力测试不能只看 VaR」：VaR 低估了尾部极端损失，压力测试补上了这一环。</div>
+
+  <div class="foot">本报告由 stress_test.py 自动生成 · 行情为真实港股数据（akshare 前复权）</div>
+</div>
+</body>
+</html>
