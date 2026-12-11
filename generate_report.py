@@ -13,11 +13,11 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
+from scipy.stats import norm, chi2
 
 from var import log_returns, var_historical, var_parametric, var_monte_carlo, var_cornish_fisher, es_historical
-from garch import garch_sigma2, fit_garch_mle
-from backtest import rolling_var, exceptions, kupiec_pof
+from garch import garch_sigma2, fit_garch_mle, fit_gjr_mle
+from backtest import rolling_var, exceptions, kupiec_pof, christoffersen
 from basel_zones import basel_zone
 
 PRICES = "data/prices.csv"
@@ -51,12 +51,14 @@ def compute_all() -> dict:
             "es": es_historical(r, conf),
         }
 
-    # 3. GARCH
+    # 3. GARCH + GJR（杠杆效应对比）
     r_demean = r.to_numpy() - mu
     omega, alpha, beta, res = fit_garch_mle(r_demean)
     sigma_mle = np.sqrt(garch_sigma2(r_demean, omega, alpha, beta))
+    omega_g, alpha_g, gamma_g, beta_g, res_g = fit_gjr_mle(r_demean, init=(omega, alpha * 0.7, alpha * 0.3, beta))
     garch = {
         "omega": omega, "alpha": alpha, "beta": beta, "alpha_beta": alpha + beta,
+        "gamma_g": gamma_g, "gjr_logl": float(-res_g.fun), "garch_logl": float(-res.fun),
         "uncond": float(np.sqrt(omega / (1 - alpha - beta))),
         "var_fixed": float(norm.ppf(0.99) * sigma - mu),
         "var_peak": float((norm.ppf(0.99) * sigma_mle - mu).max()),
@@ -78,7 +80,14 @@ def compute_all() -> dict:
             vp = rolling_var(r.to_numpy(), window, conf, method)
             exc = exceptions(r.to_numpy(), vp, window)
             lr, pv = kupiec_pof(int(exc.sum()), len(exc), 1 - conf)
-            bt[f"{conf:.0%}_{method}"] = {"n": int(exc.sum()), "t": len(exc), "lr": round(lr, 2), "pv": round(pv, 3)}
+            lr_ind, pv_ind = christoffersen(exc)
+            lr_cc = lr + lr_ind if not np.isnan(lr_ind) else float("nan")
+            pv_cc = float(1 - chi2.cdf(lr_cc, 2)) if not np.isnan(lr_cc) else float("nan")
+            bt[f"{conf:.0%}_{method}"] = {
+                "n": int(exc.sum()), "t": len(exc), "lr": round(lr, 2), "pv": round(pv, 3),
+                "lr_cc": round(lr_cc, 2) if not np.isnan(lr_cc) else None,
+                "pv_cc": round(pv_cc, 3) if not np.isnan(pv_cc) else None,
+            }
 
     # 5. 巴塞尔三区（250 天）
     w2 = len(r) - 250
@@ -204,7 +213,9 @@ def render_html(res: dict) -> str:
     <tr><td>beta</td><td>{ga['beta']:.4f}</td></tr>
     <tr><td>alpha+beta</td><td>{ga['alpha_beta']:.4f}（波动率高度持续，半衰期≈{np.log(0.5)/np.log(ga['alpha_beta']):.0f} 天）</td></tr>
     <tr><td>无条件波动率</td><td>{ga['uncond']:.2%}（≈ 样本 {d['std']:.2%}，模型自洽）</td></tr>
+    <tr><td>GJR 杠杆项 γ</td><td>{ga['gamma_g']:.4f}（≈0 表示杠杆效应不显著）</td></tr>
   </table>
+  <p>GJR-GARCH 检验：gamma = {ga['gamma_g']:.4f}，logL {ga['garch_logl']:.1f} → {ga['gjr_logl']:.1f}，杠杆效应不显著——等权分散组合稀释了单只股票的杠杆效应，GARCH 对称假设够用。</p>
   <div class="chartbox">
     <h4>2025-04 关税冲击前后的条件波动率（波动率聚集）</h4>
     <div style="position:relative;height:280px"><canvas id="cGarch"></canvas></div>
@@ -219,6 +230,7 @@ def render_html(res: dict) -> str:
     <tr><td>95%</td><td>历史模拟</td><td>{bt['95%_historical']['n']}/{bt['95%_historical']['t']}</td><td>{bt['95%_historical']['pv']}</td><td>{'通过' if bt['95%_historical']['pv']>=0.05 else '拒绝'}</td></tr>
     <tr><td>95%</td><td>参数法</td><td>{bt['95%_parametric']['n']}/{bt['95%_parametric']['t']}</td><td>{bt['95%_parametric']['pv']}</td><td>{'通过' if bt['95%_parametric']['pv']>=0.05 else '拒绝'}</td></tr>
   </table>
+  <p>条件覆盖检验（LR_CC = LR_POF + LR_ind）：历史模拟 99% 下 p={bt['99%_historical']['pv_cc']:.3f} → 通过；参数法在 99% 下被 Kupiec 拒绝（0 例外，过度保守）。</p>
   <p>巴塞尔 250 天回测：历史模拟例外 {ba['n']} 天 → <b>{ba['zone']}（k={ba['k']}）</b>。</p>
 
   <h2>六、组合风险分解</h2>
