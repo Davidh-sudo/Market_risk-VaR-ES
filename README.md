@@ -1,8 +1,8 @@
 # market-risk-var-es · 市场风险 VaR/ES 计量引擎
 
-> 对真实港股组合，独立实现市场风险计量的一整套框架：VaR 三种估算方法 + Cornish-Fisher 修正 + ES
-> + GARCH(1,1) 时变波动率（含 GJR 杠杆检验），并完成 Kupiec/Christoffersen 回测、巴塞尔三区、
-> 组合风险分解与压力测试。纯 numpy / pandas / scipy 手写，不调用现成风险库。
+> 对真实港股组合，基于 numpy / pandas / scipy 从零实现市场风险计量的一整套框架：VaR 三种估算方法
+> + Cornish-Fisher 修正 + ES + GARCH(1,1) 时变波动率（含 GJR 杠杆检验），并完成 Kupiec/Christoffersen
+> 回测、巴塞尔三区、组合风险分解与压力测试。全程不调用现成风险库。
 
 ## 覆盖内容
 
